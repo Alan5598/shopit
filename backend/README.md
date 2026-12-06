@@ -32,4 +32,6 @@ npm run dev:api
 npm test
 ```
 
-On startup the API connects to MongoDB, creates the configured admin if absent, and seeds the starter product catalog once. API routes are registered in `index.js`; MongoDB models are in `models.js`; session cookies and role checks are in `auth.js`.
+For Vercel, the root `api/[...path].js` entry exposes the Express API as a serverless function; it does not start a persistent listener. Add `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` to the Vercel project's server-side environment variables. `MONGODB_URI` must point to a database reachable from Vercel, such as MongoDB Atlas, not `127.0.0.1`. Add all three UpTimeTracker variables there as well if SDK reporting is enabled.
+
+On the first API request in each function instance, the API connects to MongoDB, creates the configured admin if absent, and seeds the starter product catalog once. API routes are registered in `index.js`; MongoDB models are in `models.js`; session cookies and role checks are in `auth.js`.

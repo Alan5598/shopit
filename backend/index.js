@@ -12,7 +12,6 @@ import { Order, Product, Setting, User } from './models.js'
 import { validate } from './validation.js'
 
 const app = express()
-const port = Number(process.env.PORT || 3001)
 
 function createUptimeTracker() {
   const keys = ['UPTIME_TRACKER_API_KEY', 'UPTIME_TRACKER_PROJECT_ID', 'UPTIME_TRACKER_URL']
@@ -36,6 +35,7 @@ function createUptimeTracker() {
 }
 
 const uptimeTracker = createUptimeTracker()
+let initializationPromise
 
 function reportException(error, feature) {
   if (!uptimeTracker) return
@@ -105,15 +105,55 @@ async function loginHandler(req, res) {
   return res.json({ user: publicUser(user) })
 }
 
+async function initializeBackend() {
+  if (!initializationPromise) {
+    initializationPromise = (async () => {
+      if (!process.env.MONGODB_URI) {
+        throw new Error('Set MONGODB_URI in your server environment before starting the API.')
+      }
+      if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+        throw new Error('Set JWT_SECRET to a random value of at least 32 characters.')
+      }
+
+      await mongoose.connect(process.env.MONGODB_URI)
+      await seedAdmin()
+      await seedCatalogOnce()
+    })().catch((error) => {
+      initializationPromise = undefined
+      throw error
+    })
+  }
+  return initializationPromise
+}
+
 app.get('/api/health/live', (_req, res) => res.json({ status: 'ok' }))
 
-function readinessHandler(_req, res) {
+async function readinessHandler(_req, res) {
+  try {
+    await initializeBackend()
+  } catch (error) {
+    console.error('Backend readiness check failed.', error)
+    reportException(error, 'backend-readiness')
+    return res.status(503).json({
+      status: 'not_ready',
+      checks: { database: 'unavailable' },
+    })
+  }
   const result = getReadinessResponse(mongoose.connection)
   return res.status(result.statusCode).json(result.body)
 }
 
 app.get('/api/health/ready', readinessHandler)
 app.get('/api/health', readinessHandler)
+
+app.use(async (_req, _res, next) => {
+  try {
+    await initializeBackend()
+    return next()
+  } catch (error) {
+    return next(error)
+  }
+})
 
 app.post('/api/auth/register', async (req, res) => {
   const data = validated(registerSchema, req, res)
@@ -298,21 +338,5 @@ app.use((error, _req, res, _next) => {
   return res.status(500).json({ message: 'An unexpected server error occurred.' })
 })
 
-async function start() {
-  if (!process.env.MONGODB_URI) {
-    throw new Error('Set MONGODB_URI in your server environment before starting the API.')
-  }
-  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-    throw new Error('Set JWT_SECRET to a random value of at least 32 characters.')
-  }
-
-  await mongoose.connect(process.env.MONGODB_URI)
-  await seedAdmin()
-  await seedCatalogOnce()
-  app.listen(port, () => console.info(`ShopIt API listening on port ${port}.`))
-}
-
-start().catch((error) => {
-  console.error(error)
-  process.exitCode = 1
-})
+export { initializeBackend }
+export default app

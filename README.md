@@ -28,7 +28,9 @@ ShopIt is a React/Vite storefront backed by an Express API and MongoDB. Authenti
    npm run dev
    ```
 
-   The API implementation is in the `backend/` folder. Vite proxies `/api` to `https://shopit-test.vercel.app`. The API listens on `PORT` (3001 by default).
+   The API implementation is in `backend/`; locally it listens on `PORT` (3001 by default). Vite's `/api` proxy is for local development only and its target is configured in `vite.config.js`.
+
+For Vercel, `api/[...path].js` exposes the Express API as a serverless function alongside the Vite frontend. Configure `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in the Vercel project's environment settings. Use a remotely reachable MongoDB connection string (for example, MongoDB Atlas), not the local `127.0.0.1` value from `.env.example`. Add the three UpTimeTracker variables there if you want API errors reported.
 
 The first API start imports the starter catalog into MongoDB once. After that, the database is the source of truth; product creation, edits, and deletions in the admin panel do not modify the starter catalog.
 
