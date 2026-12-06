@@ -28,7 +28,7 @@ ShopIt is a React/Vite storefront backed by an Express API and MongoDB. Authenti
    npm run dev
    ```
 
-   The API implementation is in the `backend/` folder. Vite proxies `/api` to `http://localhost:3001`. The API listens on `PORT` (3001 by default).
+   The API implementation is in the `backend/` folder. Vite proxies `/api` to `https://shopit-test.vercel.app`. The API listens on `PORT` (3001 by default).
 
 The first API start imports the starter catalog into MongoDB once. After that, the database is the source of truth; product creation, edits, and deletions in the admin panel do not modify the starter catalog.
 
