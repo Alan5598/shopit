@@ -1,0 +1,42 @@
+:root {
+  font-family: Cambria, Georgia, serif;
+  font-size: 17px;
+  font-weight: 400;
+  color: #273028;
+  background: #faf9f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+  scroll-padding-top: 20px;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #e9947a;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #dce4d9;
+  color: #202a23;
+}
