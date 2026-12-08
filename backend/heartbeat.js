@@ -1,5 +1,5 @@
 export function createHeartbeatHandler({ cronSecret, uptimeTracker, runJob, now = Date.now }) {
-  return async function heartbeatHandler(req, res) {
+  return async function heartbeatHandler(req, res, next) {
     if (!cronSecret) {
       return res.status(503).json({ message: 'Cron authentication is not configured.' })
     }
@@ -12,11 +12,13 @@ export function createHeartbeatHandler({ cronSecret, uptimeTracker, runJob, now 
 
     const startedAt = now()
     let status = 'up'
+    let jobError
     let failureMessage
 
     try {
       await runJob()
-    } catch {
+    } catch (error) {
+      jobError = error
       status = 'down'
       failureMessage = 'Scheduled database health check failed.'
     }
@@ -29,6 +31,7 @@ export function createHeartbeatHandler({ cronSecret, uptimeTracker, runJob, now 
       await uptimeTracker.sendHeartbeat(heartbeat)
     } catch {
       console.error('Could not send the UpTimeTracker heartbeat.')
+      if (jobError) return next(jobError)
       return res.status(502).json({
         status,
         durationMs,
@@ -36,6 +39,8 @@ export function createHeartbeatHandler({ cronSecret, uptimeTracker, runJob, now 
         ...(failureMessage ? { message: failureMessage } : {}),
       })
     }
+
+    if (jobError) return next(jobError)
 
     return res.status(200).json({
       status,

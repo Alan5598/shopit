@@ -7,6 +7,7 @@ import { UptimeTrackerClient } from 'uptime-tracker-sdk'
 import { products as starterProducts } from '../src/data/products.js'
 import { checkoutSchema, loginSchema, orderStatusSchema, productSchema, registerSchema } from '../src/validation.js'
 import { clearAuthCookie, createAuthCookie, publicUser, requireAdmin, requireAuth } from './auth.js'
+import { createApiErrorHandler } from './error-handler.js'
 import { createHeartbeatHandler } from './heartbeat.js'
 import { getReadinessResponse } from './health.js'
 import { Order, Product, Setting, User } from './models.js'
@@ -329,28 +330,7 @@ app.patch('/api/orders/:id/status', requireAuth, requireAdmin, async (req, res) 
   return res.json({ order })
 })
 
-app.use((error, _req, res, _next) => {
-  void _next
-  if (error?.type === 'entity.parse.failed') {
-    return res.status(400).json({ message: 'Request body must contain valid JSON.' })
-  }
-  if (error?.type === 'entity.too.large') {
-    return res.status(413).json({ message: 'Request body is too large.' })
-  }
-  if (error?.code === 11000) {
-    return res.status(409).json({ message: 'An account with that email already exists.' })
-  }
-  if (error?.status) {
-    if (error.status >= 500) {
-      console.error(error)
-      reportException(error, 'api-request')
-    }
-    return res.status(error.status).json({ message: error.message })
-  }
-  console.error(error)
-  reportException(error, 'api-request')
-  return res.status(500).json({ message: 'An unexpected server error occurred.' })
-})
+app.use(createApiErrorHandler(uptimeTracker))
 
 export { initializeBackend }
 export default app

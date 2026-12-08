@@ -25,6 +25,7 @@ Keep `.env` private and never commit credentials or database connection strings.
 - `GET /api/health/ready` and the backwards-compatible `GET /api/health` return `200` when MongoDB is connected, or `503` otherwise.
 - Unexpected API errors are sent to UpTimeTracker when configured. Expected client errors (4xx) are not reported.
 - Vercel runs `/api/cron/uptime-heartbeat` daily at 08:00 UTC. It checks API initialization and MongoDB connectivity, then sends an `up` or `down` heartbeat. Hobby cron timing can vary by up to 59 minutes, so configure the monitor's expected interval and grace period to allow for that delay. Set the SDK credentials, heartbeat URL, and `CRON_SECRET` in Vercel's server environment; create an SDK/Push monitor first to obtain the heartbeat URL.
+- Failed scheduled checks are forwarded to the API error handler for `captureException`; heartbeat and project-level SDK incidents are separate. A successful heartbeat does not resolve an SDK incident, and this app does not automatically send `resolved` events because SDK incidents are project-scoped and may represent unrelated API errors.
 - DNS resolution, public port availability, and HTTP(S) reachability must be checked externally against the deployed hostname. In production, normally expose `443` (and optionally `80` for an HTTP-to-HTTPS redirect); keep the API's `3001` port private behind the proxy unless it is intentionally public.
 
 ## Run and verify
