@@ -17,7 +17,7 @@ ShopIt is a React/Vite storefront backed by an Express API and MongoDB. Authenti
 
 2. Copy `.env.example` to `.env` (PowerShell: `Copy-Item .env.example .env`) and configure `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Use a long random JWT secret and keep `.env` private; it is ignored by Git. Backend-specific setup is documented in [backend/README.md](./backend/README.md).
 
-   To send unexpected API errors to UpTimeTracker, also set `UPTIME_TRACKER_API_KEY`, `UPTIME_TRACKER_PROJECT_ID`, and `UPTIME_TRACKER_URL` in the server environment. Leave all three unset to disable SDK reporting. Never put the SDK key in frontend code.
+   To send unexpected API errors to UpTimeTracker, also set `UPTIME_TRACKER_API_KEY`, `UPTIME_TRACKER_PROJECT_ID`, and `UPTIME_TRACKER_URL` in the server environment. For scheduled heartbeat monitoring, create an SDK/Push monitor and also set `UPTIME_TRACKER_HEARTBEAT_URL` and `CRON_SECRET`. Leave these variables unset to disable the related monitoring feature. Never put monitoring secrets in frontend code.
 
    The configured administrator is created on the first API start. The admin email defaults to `nziza031@gmail.com`; set `ADMIN_PASSWORD` to the password you want to use. The API hashes the password before saving it. Customer registration cannot create admin accounts.
 
@@ -30,7 +30,7 @@ ShopIt is a React/Vite storefront backed by an Express API and MongoDB. Authenti
 
    The API implementation is in `backend/`; locally it listens on `PORT` (3001 by default). Vite's `/api` proxy is for local development only and its target is configured in `vite.config.js`.
 
-For Vercel, `vercel.json` routes all `/api/*` requests through `api/dispatch.js` to the Express API serverless function alongside the Vite frontend. Configure `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in the Vercel project's environment settings. Use a remotely reachable MongoDB connection string (for example, MongoDB Atlas), not the local `127.0.0.1` value from `.env.example`. Add the three UpTimeTracker variables there if you want API errors reported.
+For Vercel, `vercel.json` routes all `/api/*` requests through `api/dispatch.js` to the Express API serverless function alongside the Vite frontend. It also schedules a daily authenticated heartbeat check. Configure `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in the Vercel project's environment settings. Use a remotely reachable MongoDB connection string (for example, MongoDB Atlas), not the local `127.0.0.1` value from `.env.example`. Set the UpTimeTracker and cron secrets there if you use those features.
 
 The first API start imports the starter catalog into MongoDB once. After that, the database is the source of truth; product creation, edits, and deletions in the admin panel do not modify the starter catalog.
 

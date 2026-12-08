@@ -7,6 +7,7 @@ import { UptimeTrackerClient } from 'uptime-tracker-sdk'
 import { products as starterProducts } from '../src/data/products.js'
 import { checkoutSchema, loginSchema, orderStatusSchema, productSchema, registerSchema } from '../src/validation.js'
 import { clearAuthCookie, createAuthCookie, publicUser, requireAdmin, requireAuth } from './auth.js'
+import { createHeartbeatHandler } from './heartbeat.js'
 import { getReadinessResponse } from './health.js'
 import { Order, Product, Setting, User } from './models.js'
 import { validate } from './validation.js'
@@ -30,7 +31,11 @@ function createUptimeTracker() {
     apiKey: process.env.UPTIME_TRACKER_API_KEY,
     projectId: process.env.UPTIME_TRACKER_PROJECT_ID,
     baseUrl: process.env.UPTIME_TRACKER_URL,
-    environment: process.env.NODE_ENV || 'development',
+    environment: process.env.NODE_ENV ?? 'production',
+    ...(process.env.UPTIME_TRACKER_HEARTBEAT_URL
+      ? { heartbeatUrl: process.env.UPTIME_TRACKER_HEARTBEAT_URL }
+      : {}),
+    ...(process.env.APP_VERSION ? { appVersion: process.env.APP_VERSION } : {}),
   })
 }
 
@@ -145,6 +150,15 @@ async function readinessHandler(_req, res) {
 
 app.get('/api/health/ready', readinessHandler)
 app.get('/api/health', readinessHandler)
+
+app.get('/api/cron/uptime-heartbeat', createHeartbeatHandler({
+  cronSecret: process.env.CRON_SECRET,
+  uptimeTracker: process.env.UPTIME_TRACKER_HEARTBEAT_URL ? uptimeTracker : null,
+  runJob: async () => {
+    await initializeBackend()
+    await mongoose.connection.db.admin().ping()
+  },
+}))
 
 app.use(async (_req, _res, next) => {
   try {
